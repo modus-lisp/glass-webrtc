@@ -5,7 +5,7 @@ key and a known OWNER, who is DM'd a login link when the card is ready.
 
     python3 t/dial-e2e.py LISP-TEST [LISP-TEST ...]
 
-Each LISP-TEST is run with `sbcl --script' and this environment, and must exit 0:
+Each LISP-TEST is run with `$LISP --script' and this environment, and must exit 0:
 
     E2E_RELAY       ws://127.0.0.1:PORT
     E2E_BOX         the box's hex pubkey
@@ -132,7 +132,7 @@ try:
                 pass
         for test in sys.argv[1:]:
             print(f"\n== {test} ==", flush=True)
-            r = subprocess.run(["sbcl", "--dynamic-space-size", "4096", "--script", test], env=env, timeout=1200)
+            r = subprocess.run([os.environ.get("LISP") or "sbcl", "--dynamic-space-size", "4096", "--script", test], env=env, timeout=1200)
             if r.returncode != 0: rc = 1
 finally:
     for pid in card_pids:

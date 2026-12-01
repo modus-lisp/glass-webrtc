@@ -1,4 +1,4 @@
-;;;; check-deploy.lisp — answer "what is actually on the phone?" for the nsite deployment.
+;;;; check-deploy.lisp — the `check-deploy' command: what is actually on the phone?
 ;;;;
 ;;;; A publish is four independent hops, and a break in any one of them looks identical from the
 ;;;; phone: the old page loads and nothing anywhere reports an error.  This walks the hops in order
@@ -9,28 +9,55 @@
 ;;;;   relays    a manifest naming that hash exists, on the relays the site itself advertises
 ;;;;   gateway   https://<npub>.nsite.{run,lol}/<path> actually serves it -- BOTH, they disagree
 ;;;;
-;;;;   sbcl --script check-deploy.lisp [/path/to/nsite-index.html]
+;;;;   bin/check-deploy [/path/to/nsite-index.html]
 ;;;;
 ;;;; Read-only: it publishes nothing and needs no secret.  Every hop below is one call into
 ;;;; CL-NOSTR.NSITE's resolve half — the same functions any client reading this site would use,
 ;;;; which is the point: if they answer here, a reader gets the same answer.
+;;;;
+;;;; MAIN takes the argument list and RETURNS an exit code; it never quits.
 
-(load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
-(handler-bind ((warning #'muffle-warning))
-  (let ((*standard-output* (make-broadcast-stream)))
-    (asdf:load-system :cl-nostr)))
+(defpackage #:glass-webrtc.check-deploy
+  (:use #:cl)
+  (:local-nicknames (#:u #:cl-nostr.util) (#:pool #:cl-nostr.pool)
+                    (#:blossom #:cl-nostr.blossom) (#:nsite #:cl-nostr.nsite))
+  (:export #:main #:usage))
+(in-package #:glass-webrtc.check-deploy)
 
-(defpackage :chk (:use :cl)
-  (:local-nicknames (:u :cl-nostr.util) (:pool :cl-nostr.pool)
-                    (:blossom :cl-nostr.blossom) (:nsite :cl-nostr.nsite)))
-(in-package :chk)
+(defparameter *default-site* "npub1ajvjnhgcmdxkng22lzsh22qvl63es78gk6p9mwksepju974teguq4l4evc")
+(defvar *site-npub* nil "The site being checked: NSITE_NPUB, or *DEFAULT-SITE*.")
+(defvar *build* nil "The local nsite-index.html to compare, or NIL.")
 
-(defparameter *site-npub*
-  (or (uiop:getenv "NSITE_NPUB")
-      "npub1ajvjnhgcmdxkng22lzsh22qvl63es78gk6p9mwksepju974teguq4l4evc"))
-(defparameter *build*
-  (or (second sb-ext:*posix-argv*)
-      (uiop:getenv "NSITE_BUILD")))
+(defun usage (stream)
+  (format stream "usage: check-deploy [NSITE-INDEX.HTML]
+
+Walk the nsite deployment's four hops -- the local build, Blossom, the relays'
+manifests, and the nsite.run / nsite.lol gateways -- and print what each holds, so
+the first mismatch names the broken hop.  Read-only; reaches the network.  With no
+file, only reports what is published.
+
+options:
+  -h, --help     this text
+
+environment:
+  NSITE_NPUB     the site's npub (default: ~a)
+  NSITE_BUILD    the build to compare, when no file is given
+  SITE_VERSION   the page name the gateways are asked for first (default: index)
+  LISP           the Lisp bin/check-deploy runs on (default: sbcl)
+" *default-site*))
+
+(defun main (args)
+  (cond ((intersection args '("-h" "--help") :test #'string=)
+         (usage *standard-output*) 0)
+        ((or (> (length args) 1) (and args (string= "-" (first args) :end2 (min 1 (length (first args))))))
+         (format *error-output* "check-deploy: expected at most one file, got ~{~s~^ ~}~%~%" args)
+         (usage *error-output*) 2)
+        (t (handler-case
+               (let ((*site-npub* (or (uiop:getenv "NSITE_NPUB") *default-site*))
+                     (*build* (or (first args) (uiop:getenv "NSITE_BUILD"))))
+                 (check) 0)
+             (error (e) (format *error-output* "~&check-deploy: ~a~%" e) 1)))))
+
 ;; Where to look.  The site's own kind-10002 list is authoritative for where a gateway SHOULD look;
 ;; these are just the ones we can ask directly.
 (defparameter *relays* '("wss://relay.damus.io" "wss://nos.lol" "wss://relay.primal.net"))
@@ -44,7 +71,8 @@
 
 (defun %short (s &optional (n 16)) (if (and s (> (length s) n)) (subseq s 0 n) s))
 
-(let* ((pk (cl-nostr.bech32:pubkey-hex *site-npub*))
+(defun check ()
+ (let* ((pk (cl-nostr.bech32:pubkey-hex *site-npub*))
        (want (and *build* (probe-file *build*) (%sha256-file *build*)))
        ;; One pool for every relay question below, rather than four.
        (pool (pool:make-pool *relays*)))
@@ -118,4 +146,4 @@
                       ((null (blossom:fetch-sha256 fetch))
                        "  *** NO ANSWER — could not read this gateway ***")
                       (t "  *** STALE — serving an older build ***"))))))
-  (format t "~%"))
+  (format t "~%")))

@@ -8,10 +8,10 @@
 ;;;;
 ;;;; So: try every route the gateway needs, each on a short deadline, and print a
 ;;;; table.  A host firewall that prompts per binary will show up as a row of
-;;;; timeouts, which is the answer — approve those destinations for THIS sbcl and
+;;;; timeouts, which is the answer — approve those destinations for THIS Lisp binary and
 ;;;; run it again.
 ;;;;
-;;;;   sbcl --script inspect/routes.lisp
+;;;;   $LISP --script inspect/routes.lisp
 
 (require :asdf)
 (require :sb-bsd-sockets)

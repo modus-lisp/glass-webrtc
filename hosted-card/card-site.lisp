@@ -1,7 +1,7 @@
 ;;;; card-site.lisp -- CARD_SITE=1: the card publishes its own client page, as the McCLIM desktop did.
 ;;;;
 ;;;;   CARD_ONE_PROCESS=1 CARD_CONTROL=1 CARD_SITE=1 card.sh TAG ...
-;;;;   SITE_VERSION=k52 CARD_DIR=... CARD_TAG=TAG sbcl --script glass-webrtc/publish.lisp nsite-index.html
+;;;;   SITE_VERSION=k52 CARD_DIR=... CARD_TAG=TAG $LISP --script glass-webrtc/publish.lisp nsite-index.html
 ;;;;     (or: hosted-card/card-eval $CARD_DIR/TAG.control '(glass:publish-site-file "/path/nsite-index.html" :version "k52")')
 ;;;;
 ;;;; A login link is a token AND a URL, and glass/src/site.lisp says why both must come from the image

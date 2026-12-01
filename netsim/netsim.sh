@@ -29,8 +29,8 @@ ip addr add 10.0.0.1/24 dev veth-a && ip link set veth-a up
 nsenter -t $BPID -n ip addr add 10.0.0.2/24 dev veth-b
 nsenter -t $BPID -n ip link set veth-b up && nsenter -t $BPID -n ip link set lo up
 export ICE_LOCAL_IP=10.0.0.1
-sbcl --dynamic-space-size 2048 --non-interactive --load "$GLASS"   > "$OUT/glass.log"   2>&1 &
-sbcl --dynamic-space-size 2048 --non-interactive --load "$GATEWAY" > "$OUT/gateway.log" 2>&1 &
+"${LISP:-sbcl}" --dynamic-space-size 2048 --non-interactive --load "$GLASS"   > "$OUT/glass.log"   2>&1 &
+"${LISP:-sbcl}" --dynamic-space-size 2048 --non-interactive --load "$GATEWAY" > "$OUT/gateway.log" 2>&1 &
 for i in $(seq 1 55); do (exec 3<>/dev/tcp/10.0.0.1/8765) 2>/dev/null && break; sleep 2; done
 sleep 2; echo "== stack up =="
 while IFS="|" read -r label netem; do

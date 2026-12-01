@@ -27,7 +27,7 @@ start_card () {  # TAG CARD_SITE
   ( export CARD_ONE_PROCESS=1 CARD_CONTROL=1 CARD_CONTROL_PATH=$T/$1.control CARD_SITE=$2 \
            GLASS_SITE_KEY=$T/site-key GLASS_SITE_URL_FILE=$T/site-url \
            GLASS_LOGIN_URL_BASE=https://launcher.example/k1.html
-    exec sbcl --dynamic-space-size 2048 --non-interactive --load "$HERE/card-site-test-card.lisp" ) \
+    exec "${LISP:-sbcl}" --dynamic-space-size 2048 --non-interactive --load "$HERE/card-site-test-card.lisp" ) \
       > "$T/$1.log" 2>&1 < /dev/null &
   local pid=$!; PIDS+=($pid); echo "$pid $pid" > "$T/$1.pids"
   for i in $(seq 120); do grep -q "fake-card: ready" "$T/$1.log" && return 0; kill -0 $pid 2>/dev/null || break; sleep 1; done
@@ -36,7 +36,7 @@ start_card () {  # TAG CARD_SITE
 # publish.lisp gets NO usable site key: if it ever fell back to publishing itself, it could not
 publish () {  # TAG VERSION
   CARD_DIR=$T CARD_TAG=$1 SITE_VERSION=$2 GLASS_SITE_KEY=$T/no-such-key GLASS_SITE_URL_FILE=$T/pub-url \
-    PUBLISH_TIMEOUT=60 sbcl --script "$HERE/../publish.lisp" "$T/page.html" 2>&1
+    PUBLISH_TIMEOUT=60 "${LISP:-sbcl}" --script "$HERE/../publish.lisp" "$T/page.html" 2>&1
 }
 
 echo "== a card with CARD_SITE=1 =="

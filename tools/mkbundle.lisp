@@ -13,7 +13,7 @@
 ;;;; against vendor/ (committed, no package manager), and prints one script.  The dependencies
 ;;;; are checked in by tools/vendor-js.sh; nothing is fetched at build time.
 ;;;;
-;;;;   sbcl --script tools/mkbundle.lisp [out.html]
+;;;;   $LISP --script tools/mkbundle.lisp [out.html]
 ;;;;
 ;;;; MINIFIED by default -- whitespace and comments only, no renaming.  Set NSITE_MINIFY=0 to get
 ;;;; readable output when debugging the bundle itself.  Renaming is the half that needs a correct

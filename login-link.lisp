@@ -1,6 +1,6 @@
 ;;;; login-link.lisp — DM a one-time glass login link to a Nostr identity.
 ;;;;
-;;;;   NOSTR_SEC=<box 64-hex> sbcl --script login-link.lisp <npub | hex | name@domain> [ttl-seconds]
+;;;;   NOSTR_SEC=<box 64-hex> $LISP --script login-link.lisp <npub | hex | name@domain> [ttl-seconds]
 ;;;;
 ;;;; Mints a one-time code (login-token.lisp), builds the nsite URL with the box npub +
 ;;;; code in the #hash fragment, and gift-wraps it as a NIP-17 DM to the target.  Only
@@ -49,7 +49,7 @@
       (format *error-output*
               "~&login-link: NOSTR_SEC unset or not 64 hex chars — refusing to mint a link.~@
                  ~&  Use the same secret the gateway runs on (gw-keepalive.sh), or the code will~@
-                 ~&  not verify:  NOSTR_SEC=$(...) sbcl --script login-link.lisp <npub|email>~%")
+                 ~&  not verify:  NOSTR_SEC=$(...) $LISP --script login-link.lisp <npub|email>~%")
       (finish-output *error-output*)
       (sb-ext:exit :code 2))
     s))

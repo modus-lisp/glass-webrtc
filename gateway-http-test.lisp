@@ -1,6 +1,6 @@
 ;;;; gateway-http-test.lisp — the HTTP gateway's routes, asked by clients that are not ours.
 ;;;;
-;;;;   sbcl --dynamic-space-size 2048 --non-interactive --load gateway-http-test.lisp
+;;;;   $LISP --dynamic-space-size 2048 --non-interactive --load gateway-http-test.lisp
 ;;;;
 ;;;; START-GATEWAY on 127.0.0.1 and an ephemeral port, then Python's http.client for GET / (the
 ;;;; page), GET /novnc/<a vendored file> (the static folder), GET /stats, GET /drop?rate=,

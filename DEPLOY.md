@@ -72,7 +72,7 @@ no `./novnc/` import at all. That is the difference to check for, and it is what
 `kiln local` now checks at boot before it advertises the channel.
 
 ```sh
-sbcl --script tools/mksplit.lisp "$NSITE_BUILD"   # or no argument: ./nsite-build
+$LISP --script tools/mksplit.lisp "$NSITE_BUILD"   # or no argument: ./nsite-build
 cp "$NSITE_BUILD"/payload.js "$HOME"/.kiln/payload.js      # where kiln looks first
 ```
 
@@ -89,7 +89,7 @@ regenerates it automatically. Rebuild it with the recipe above.
 
 
 ```sh
-sbcl --script tools/mkbundle.lisp        # writes nsite-index.html beside the source
+$LISP --script tools/mkbundle.lisp        # writes nsite-index.html beside the source
 ```
 
 **No node, no npm, no esbuild, and nothing fetched.** `tools/mkbundle.lisp` does the whole
@@ -178,13 +178,13 @@ business making that request, and the failure appears as a blank screen with not
 ## Publish
 
 ```sh
-SITE_VERSION=<tag> sbcl --script publish.lisp "$NSITE_BUILD/nsite-index.html"
+SITE_VERSION=<tag> $LISP --script publish.lisp "$NSITE_BUILD/nsite-index.html"
 ```
 
 **Pass the file path.** `$NSITE_BUILD` means two different things to the two scripts and this is the
 trap: the build scripts read it as the build **directory**, `publish.lisp` reads it as the **artefact
 path** (`*path*` is argv, then `$NSITE_BUILD` verbatim, then `nsite-build/nsite-index.html` beside
-the script). So `NSITE_BUILD=/path/to/nsite-build sbcl --script publish.lisp` hands `read-bytes` a
+the script). So `NSITE_BUILD=/path/to/nsite-build $LISP --script publish.lisp` hands `read-bytes` a
 directory and dies. Give the file as argv — that is the only form that is right for both scripts.
 
 `publish.lisp` is a front end: it hands the request to the **running desktop** over that desktop's
@@ -213,15 +213,15 @@ $EDITOR index-nostr.html
 
 # 2. build — self-check must read "leftover esm.sh: 0 | import-from-url: 0"
 export NSITE_BUILD=/path/to/nsite-build
-sbcl --script tools/mkbundle.lisp
+$LISP --script tools/mkbundle.lisp
 
 # 3. publish under a NEW tag — watch for at least one "accepted=T"
 #    (needs the site key: $SITE_SEC or ~/.glass/site-key — see Secrets)
 #    NOTE the argv: publish.lisp wants the FILE, not the build dir.  See Publish.
-SITE_VERSION=k30 sbcl --script publish.lisp "$NSITE_BUILD/nsite-index.html"
+SITE_VERSION=k30 $LISP --script publish.lisp "$NSITE_BUILD/nsite-index.html"
 
 # 4. verify all four hops; every line should say MATCH
-sbcl --script check-deploy.lisp "$NSITE_BUILD/nsite-index.html"
+bin/check-deploy "$NSITE_BUILD/nsite-index.html"
 
 # 5. DM the box "link" and load the result.  There is no step between 4 and this one any more:
 #    the desktop published it and the desktop mints the link, in one image.
@@ -264,7 +264,7 @@ Two things still worth knowing:
   `$LOGIN_URL_BASE`, because a launcher's environment is a guess made before anything was published
   and it is the thing that was wrong.
 
-`check-deploy.lisp` (in this directory) walks build → Blossom → relays → gateway and prints what
+`bin/check-deploy` walks build → Blossom → relays → gateway and prints what
 each hop holds, so the first mismatch names the broken hop. It is read-only and needs no secret:
 
 ```
@@ -343,7 +343,7 @@ It is deliberately single-copy; back it up somewhere you trust, because losing i
 every link you have handed out can never be updated again.
 
 **The desktop image now reaches that key**, which it did not before — the key used to enter only a
-short-lived `sbcl --script` somebody ran on purpose. Two consequences worth stating: it is read
+short-lived `$LISP --script` somebody ran on purpose. Two consequences worth stating: it is read
 **per publish and never cached**, so between publishes the image holds no site secret at all; and
 anything that can reach the desktop's control socket can now publish as the site. The authority did
 not move (the socket is 0600 + `SO_PEERCRED`, and a process of that uid could always have read the
@@ -357,8 +357,8 @@ on crash, and must not have this code in it.
 paths:
 
 ```sh
-sbcl --script tools/mkbundle.lisp            # writes nsite-index.html beside the source
-SITE_VERSION=k30 sbcl --script publish.lisp  # reads NSITE_BUILD, or takes a path as argv
+$LISP --script tools/mkbundle.lisp            # writes nsite-index.html beside the source
+SITE_VERSION=k30 $LISP --script publish.lisp  # reads NSITE_BUILD, or takes a path as argv
 ```
 
 **There is no build directory any more, and no `node_modules`.** The dependencies are in
@@ -440,7 +440,7 @@ noVNC — 61% of the old bundle on its own — never touches nsite again.
 ## Build
 
 ```sh
-sbcl --script tools/mksplit.lisp [out-dir]   # default: $NSITE_BUILD, else ./nsite-build
+$LISP --script tools/mksplit.lisp [out-dir]   # default: $NSITE_BUILD, else ./nsite-build
 ```
 
 No node, no npm, nothing fetched. `payload.js.gz` is written by `cram` with **mtime 0**, so an
@@ -448,7 +448,7 @@ unchanged payload produces a byte-identical file — the gateway hashes what it 
 that moved because a clock moved would push a pointless transfer to every phone.
 
 The output is **minified** (whitespace and comments only — shuttle does not rename identifiers).
-`NSITE_MINIFY=0 sbcl --script tools/mksplit.lisp` turns that off when you need to read the bundle
+`NSITE_MINIFY=0 $LISP --script tools/mksplit.lisp` turns that off when you need to read the bundle
 you are debugging; the artefacts are otherwise identical, and both render pixel-for-pixel the
 same. See *The size, stated plainly* above for what it costs and what is checked.
 
@@ -471,7 +471,7 @@ This is the entire procedure, and it is the reason the split exists:
 
 ```sh
 $EDITOR payload.js
-sbcl --script tools/mksplit.lisp
+$LISP --script tools/mksplit.lisp
 cp "$NSITE_BUILD"/payload.js "$NSITE_BUILD"/payload.js.gz  <beside the gateway>
 # ...and the user reloads the SAME url.
 ```
@@ -501,8 +501,8 @@ only change that forces a new shell onto nsite, and it is checkable: it is a dif
 
 Both halves are needed; either one alone is a no-op:
 
-1. **Publish the shell.** `SITE_VERSION=<tag> sbcl --script publish.lisp "$NSITE_BUILD/nsite-shell.html"`,
-   then `check-deploy.lisp`. The desktop publishes it and mints against it in one image, so there
+1. **Publish the shell.** `SITE_VERSION=<tag> $LISP --script publish.lisp "$NSITE_BUILD/nsite-shell.html"`,
+   then `bin/check-deploy`. The desktop publishes it and mints against it in one image, so there
    is nothing to re-point and no gateway restart. (All the usual traps on this page still apply.)
 2. **Put the payload on the box** and set **`PAYLOAD_CHANNEL=1`** in `gw-keepalive.sh`, plus
    `PAYLOAD_FILE` if it is not `payload.js` beside the gateway. Restart the gateway.
@@ -529,7 +529,7 @@ matters to both has to be made in both, and the `.gbtn`/`#mods`/`#warpPanel` CSS
 ## Tests
 
 ```sh
-sbcl --dynamic-space-size 2048 --non-interactive --load payload-channel-test.lisp
+$LISP --dynamic-space-size 2048 --non-interactive --load payload-channel-test.lisp
 ```
 
 40 assertions over the gateway side — the stream-id gate, the file read and hash, the cache answer,

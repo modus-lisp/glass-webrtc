@@ -28,7 +28,7 @@ if [ -z "$build" ]; then
   done
   [ -n "$SHUTTLE" ] || { echo "no shuttle found (expected a sibling ../shuttle checkout)"; exit 1; }
   echo "== building the client (tools/mksplit.lisp) =="
-  NSITE_BUILD="$build" sbcl --script "$src/tools/mksplit.lisp" "$build"
+  NSITE_BUILD="$build" "${LISP:-sbcl}" --script "$src/tools/mksplit.lisp" "$build"
   "$SHUTTLE" bundle "$here/signer.entry.mjs" --global-name NSIGNER -o "$build/signer.js" >/dev/null
 fi
 rc=0

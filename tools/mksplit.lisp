@@ -3,7 +3,7 @@
 ;;;; The single-page client is tools/mkbundle.lisp; this builds the two-part one from
 ;;;; index-shell.html + shell.js + payload.js.  See DEPLOY.md.
 ;;;;
-;;;;   sbcl --script tools/mksplit.lisp [out-dir]        (default: $NSITE_BUILD or ./nsite-build)
+;;;;   $LISP --script tools/mksplit.lisp [out-dir]        (default: $NSITE_BUILD or ./nsite-build)
 ;;;;
 ;;;; ==================================================================================
 ;;;; WHAT COMES OUT, and why there are four artefacts rather than two

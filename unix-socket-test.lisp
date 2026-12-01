@@ -1,6 +1,6 @@
 ;;;; unix-socket-test.lisp — the gateway reaching a desktop that has no ports.
 ;;;;
-;;;;   sbcl --dynamic-space-size 4096 --non-interactive --load unix-socket-test.lisp
+;;;;   $LISP --dynamic-space-size 4096 --non-interactive --load unix-socket-test.lisp
 ;;;;
 ;;;; The gateway opens FOUR sockets onto the desktop — the RFB bridge for the browser, a second
 ;;;; RFB client for the VP8 capture, the mix out, the microphone in — and asks a fifth question

@@ -1,0 +1,25 @@
+":" ; exec "${LISP:-sbcl}" --script "$0" "$@"
+;;;; bin/test — glass-webrtc's tests, offline: the commands' argument handling in the image,
+;;;; then the *-test.lisp scripts, each in a fresh image (see test/suite.lisp for which, and
+;;;; which are run by hand).  Exits 0 only if every check passed.  `bin/test --help'.
+
+(require :asdf)
+(when (intersection (uiop:command-line-arguments) '("-h" "--help") :test #'string=)
+  (format t "usage: bin/test~%~%Run glass-webrtc's offline test suite: the commands' argument handling,~%~
+             then the test scripts, four at a time.  No network beyond 127.0.0.1.~%~%~
+             environment:~%  LISP                        the Lisp to run on (default: sbcl)~%  ~
+             GLASS_WEBRTC_TEST_TIMEOUT   seconds before a script is killed (default: 300)~%  ~
+             ICE_LOCAL_IP                the gateway's host candidate (default here: 127.0.0.1)~%")
+  (uiop:quit 0))
+
+(let* ((repo (uiop:pathname-parent-directory-pathname (uiop:pathname-directory-pathname *load-truename*)))
+       (ql (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname))))
+  (unless (or (find-package "QL") (not (probe-file ql))) (load ql))
+  (asdf:initialize-source-registry
+   `(:source-registry (:tree ,(uiop:pathname-parent-directory-pathname repo))
+                      (:exclude "vendor" "deps" ".claude" ".git") :inherit-configuration)))
+
+(uiop:quit (handler-case (progn (handler-bind ((warning #'muffle-warning))
+                                  (asdf:test-system "glass-webrtc"))
+                                (format t "~&glass-webrtc: every test passed~%") 0)
+             (error (e) (format t "~&glass-webrtc: FAILED: ~a~%" e) 1)))

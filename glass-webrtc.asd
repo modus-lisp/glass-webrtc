@@ -22,7 +22,8 @@ machine's home directory."
   ;; dependency until now, because a subdirectory loaded by path declares nothing.
   :depends-on ("glass-webrtc/media" "cl-transport/http-server" "bobbin")
   :serial t
-  :components ((:file "gateway")))
+  :components ((:file "gateway"))
+  :in-order-to ((test-op (test-op "glass-webrtc/test"))))
 
 ;;; The media half both gateways share: the audio/video hooks and the VP8 ladder, without the HTTP
 ;;; server.  Split out so the nostr gateway does not pull in the HTTP server: it never served HTTP,
@@ -72,3 +73,23 @@ of a POST, so a browser reaches the desktop without a reachable address."
   :description "Dial a glass box over Nostr + WebRTC, as the phone does; RFB as a byte stream."
   :depends-on ("webrtc-data" "cl-nostr" "json-simple" "sb-posix")
   :components ((:file "dial")))
+
+;;; The commands a person types, bin/nsite-url and bin/check-deploy: each a MAIN that takes the
+;;; argument list and returns an exit code, so a Lisp machine (and the tests) call it in the image.
+(asdf:defsystem "glass-webrtc/tools"
+  :description "The commands: nsite-url (the phone's URL for a box) and check-deploy (what the
+nsite deployment actually serves, hop by hop)."
+  :depends-on ("cl-nostr")
+  :components ((:file "nsite-url")
+               (:file "check-deploy")))
+
+;;; What bin/test runs: the commands' argument handling, then the standalone *-test.lisp
+;;; scripts, each in its own $LISP (test/suite.lisp says which, and which are run by hand).
+;;; It depends on what those scripts load, so this image compiles it once for them.
+(asdf:defsystem "glass-webrtc/test"
+  :description "glass-webrtc's offline tests."
+  :depends-on ("glass-webrtc" "glass-webrtc/tools")
+  :components ((:module "test" :serial t :components ((:file "cli-test")
+                                                      (:file "suite"))))
+  ;; RUN signals an error on a failure: test-op ignores what PERFORM returns.
+  :perform (test-op (o c) (uiop:symbol-call '#:glass-webrtc/suite '#:run)))

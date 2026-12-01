@@ -4,7 +4,7 @@
 ;;;; payload-channel-test.lisp), so its wiring is checked against its TEXT and the rules it
 ;;;; delegates to run here for real.
 ;;;;
-;;;;     sbcl --non-interactive --load pointer-channel-test.lisp
+;;;;     $LISP --non-interactive --load pointer-channel-test.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

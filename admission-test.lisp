@@ -1,6 +1,6 @@
 ;;;; admission-test.lisp — the gateway's half of the move, in a process that is not a gateway.
 ;;;;
-;;;;   sbcl --dynamic-space-size 2048 --non-interactive --load admission-test.lisp
+;;;;   $LISP --dynamic-space-size 2048 --non-interactive --load admission-test.lisp
 ;;;;
 ;;;; ==============================================================================================
 ;;;; THE RULE THIS FILE EXISTS UNDER

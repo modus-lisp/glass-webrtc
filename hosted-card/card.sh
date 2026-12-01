@@ -24,7 +24,7 @@
 #   CARD_SITE=1  the card publishes its own client page (glass/site, as the McCLIM desktop did):
 #                its links name what it last published (~/.glass/site-url outranks LOGIN_URL_BASE),
 #                and with CARD_CONTROL=1 (one process) it publishes on request --
-#                `SITE_VERSION=k52 CARD_DIR=$CARD_DIR CARD_TAG=TAG sbcl --script ../publish.lisp PAGE`
+#                `SITE_VERSION=k52 CARD_DIR=$CARD_DIR CARD_TAG=TAG $LISP --script ../publish.lisp PAGE`
 #                or card-eval ... '(glass:publish-site-file "/abs/nsite-index.html" :version "k52")'.
 #                The site key is ~/.glass/site-key (or GLASS_SITE_KEY=file), read per publish into
 #                gossamer memory and wiped after; GLASS_SITE_SEC / SITE_SEC are NOT passed to the card
@@ -53,7 +53,7 @@ fi
 : "${OWNER:?set OWNER to the npub to admit (or in \$CARD_DIR/$TAG.env)}" "${MODUS_ROOT:?set MODUS_ROOT}" "${CARD_CONFIG:?set CARD_CONFIG}"
 ss -ltn | grep -q ":$DPORT\b" && { echo "desk port $DPORT busy"; exit 1; }
 ss -ltn | grep -q ":$((DPORT+1))\b" && { echo "admission port $((DPORT+1)) busy"; exit 1; }
-run () { if [ "$1" = sbcl ]; then echo "sbcl --dynamic-space-size 4096 --script"; else echo "$1 --script"; fi; }
+run () { if [ "$1" = sbcl ]; then echo "${LISP:-sbcl} --dynamic-space-size 4096 --script"; else echo "$1 --script"; fi; }
 if [ "${CARD_ONE_PROCESS:-}" = 1 ]; then
   [ "${CARD_DESK:-}" = lean ] && { echo "CARD_ONE_PROCESS runs the window manager, not CARD_DESK=lean"; exit 1; }
   DESK_PID=

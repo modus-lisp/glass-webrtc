@@ -1,0 +1,73 @@
+name: gates
+on: [push, pull_request]
+
+# ONE PLATFORM ON PURPOSE.  This is portable Common Lisp with no FFI and no platform
+# calls, so a second runner would re-prove the same arithmetic on a different kernel.
+# The repos that genuinely differ per platform — glass-sdl for SDL, kiln for the
+# container and a fresh Mac — say so in their own workflows.
+#
+# The sibling list was checked by running bin/test in a directory holding only these
+# repos (kiln/bin/gate-audit's isolated copy).
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    # A hang is a failure, not a 6-hour run.
+    timeout-minutes: 15
+    # The Lisp every step and every bin/ command runs on.
+    env:
+      LISP: sbcl
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: glass-webrtc
+          submodules: recursive
+
+      # The TRANSITIVE set, read from the balanced :depends-on forms.  When it goes
+      # stale the failure reads "Component X not found", which looks like a broken
+      # build rather than a missing line here.
+      #
+      # Plus warp, which no :depends-on names: warp-channel.lisp loads warp-dom and
+      # warp-monitor at first use, and treats a box without them as a box without the
+      # panel.  warp-channel-test checks that they do load, so the runner needs them.
+      - name: Sibling checkouts
+        run: |
+          for repo in bobbin brotli-pure chord cl-nostr cl-transport comb cram folio gesso glass json-simple mill natrium pigment reed reel scribe seal secp256k1-fast shuttle stave stencil warp webp-pure webrtc-data webrtc-media weft zstd-pure; do
+            git clone --depth 1 -q https://github.com/modus-lisp/$repo.git "$repo"
+          done
+      - name: Install SBCL
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq sbcl
+
+      # QUICKLISP, for the third-party libraries named in the .asd files.  On a
+      # developer machine ~/.sbclrc has loaded these before any gate runs, which is why
+      # the suite passed everywhere except on a machine with nothing.
+      - name: Quicklisp dependencies
+        run: |
+          # RETRIED, because this is the one step that reaches the network and a
+          # transient failure here is indistinguishable from a broken repository.
+          # loom went red on "Connection reset by peer" mid-install and was diagnosed
+          # as having a non-hermetic test suite; it did not, and its suite never ran.
+          # A badge that goes red on somebody else's CDN teaches people to ignore it.
+          for attempt in 1 2 3; do
+            rm -rf ~/quicklisp
+            curl -sSLo /tmp/quicklisp.lisp https://beta.quicklisp.org/quicklisp.lisp || { sleep 5; continue; }
+            $LISP --non-interactive --load /tmp/quicklisp.lisp \
+                 --eval '(quicklisp-quickstart:install :path "~/quicklisp/")' \
+                 --eval '(ql-util:without-prompting (ql:add-to-init-file))' && break
+            echo "quicklisp install attempt $attempt failed; retrying"
+            sleep 10
+          done
+          # What the siblings glass-webrtc loads still take from Quicklisp: glass's RFB
+          # (chipz, salza2, zpng), cl-transport's threads, webrtc-media's and cl-nostr's
+          # JSON and base64.
+          $LISP --non-interactive --eval '(ql:quickload (list :bordeaux-threads :chipz :cl-base64 :com.inuoe.jzon :salza2 :zpng))'
+      # The commands' argument handling, then the *-test.lisp scripts, each in its own
+      # process with a time limit (test/suite.lisp says which, and which are run by hand).
+      # gateway-http-test also asks with python3 and curl, which the runner has.
+      - name: Tests
+        working-directory: glass-webrtc
+        run: bin/test
+      - name: Commands answer --help
+        working-directory: glass-webrtc
+        run: |
+          bin/nsite-url --help
+          bin/check-deploy --help

@@ -1,7 +1,7 @@
 ;;;; auto-mode-test.lisp — the box's own choice between the sharp (RFB) and fuzzy (video) desktop,
 ;;;; AUTO-TICK in video-profiles.lisp, on made-up ticks of the stats it reads.
 ;;;;
-;;;;     sbcl --non-interactive --load auto-mode-test.lisp
+;;;;     $LISP --non-interactive --load auto-mode-test.lisp
 ;;;;
 ;;;; The numbers are the ones measured with linkcond: ordinary links keep the smoothed RTT at or
 ;;;; below ~270 ms; a 300 kbps link sending the sharp desktop sat at 750 ms - 3 s while moving

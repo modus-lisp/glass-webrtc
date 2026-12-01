@@ -1,6 +1,6 @@
 ;;;; card-apps-test.lisp -- the McCLIM desktop's apps on the card's window manager (card-apps.lisp).
 ;;;;
-;;;;   CARD_APPS=all GLASS_VOICE=/path/voice.graph sbcl --non-interactive --load hosted-card/card-apps-test.lisp
+;;;;   CARD_APPS=all GLASS_VOICE=/path/voice.graph $LISP --non-interactive --load hosted-card/card-apps-test.lisp
 ;;;;
 ;;;; Loads them as the card does, opens each from the window manager's menu and checks it paints;
 ;;;; the Speak clipboard / Speak selection items appear when, and only when, there is something to

@@ -29,7 +29,7 @@ done
 [ -n "$SHUTTLE" ] || { echo "no shuttle found (expected a sibling ../shuttle checkout)"; exit 1; }
 
 echo "== building the client (the same tools/mksplit.lisp a publish runs) =="
-NSITE_BUILD="$build" sbcl --script "$src/tools/mksplit.lisp" "$build"
+NSITE_BUILD="$build" "${LISP:-sbcl}" --script "$src/tools/mksplit.lisp" "$build"
 
 # THE BOX AND THE SIGNER, bundled by shuttle rather than esbuild.  Both were plain IIFEs
 # (--bundle --format=iife --minify), which is shuttle's default output, and the signer additionally

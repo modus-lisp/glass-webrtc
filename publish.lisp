@@ -4,8 +4,8 @@
 
 ;;;; publish.lisp — hand the built page to the box, and let the box publish it.
 ;;;;
-;;;;   SITE_VERSION=k43 sbcl --script publish.lisp [/path/to/nsite-index.html]
-;;;;   SITE_VERSION=k43 CARD_DIR=... CARD_TAG=TAG sbcl --script publish.lisp [...]     # a hosted card
+;;;;   SITE_VERSION=k43 $LISP --script publish.lisp [/path/to/nsite-index.html]
+;;;;   SITE_VERSION=k43 CARD_DIR=... CARD_TAG=TAG $LISP --script publish.lisp [...]     # a hosted card
 ;;;;
 ;;;; THIS FILE USED TO BE THE PUBLISHER.  It is not any more, and the reason is a bug it caused.
 ;;;;
@@ -94,7 +94,7 @@
 
 (unless (probe-file *path*)
   (format *error-output* "~&publish: no such build: ~a~%  Build it first ~
-(sbcl --script tools/mksplit.lisp), or~@
+($LISP --script tools/mksplit.lisp), or~@
                             ~&  pass the path as argv / $NSITE_BUILD.~%" *path*)
   (finish-output *error-output*)
   (sb-ext:exit :code 2))

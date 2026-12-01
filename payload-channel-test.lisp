@@ -22,7 +22,7 @@
 ;;;; Everything else — the stream-id gate, the file read, the hash, the cache answer, the chunking,
 ;;;; the duplicate-hello guard, the close — is real code, running.
 ;;;;
-;;;;     sbcl --dynamic-space-size 2048 --non-interactive --load payload-channel-test.lisp
+;;;;     $LISP --dynamic-space-size 2048 --non-interactive --load payload-channel-test.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

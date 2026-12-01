@@ -24,7 +24,7 @@
 ;;;; Everything above those two calls — the stream-id gate, the invoker mapping, the lazy open, the
 ;;;; refusal path, the close — is real code, running.
 ;;;;
-;;;;     sbcl --dynamic-space-size 2048 --non-interactive --load warp-channel-test.lisp
+;;;;     $LISP --dynamic-space-size 2048 --non-interactive --load warp-channel-test.lisp
 
 (load (merge-pathnames "quicklisp/setup.lisp" (user-homedir-pathname)))
 (handler-bind ((warning #'muffle-warning))

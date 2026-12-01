@@ -7,7 +7,7 @@
 ;;;; and gift-wrap the ANSWER back to the phone.  The WebRTC data channel itself is direct P2P
 ;;;; (the box's home NAT is cone, so srflx works); Nostr carries only the signaling.
 ;;;;
-;;;;   GLASS_PORT=5902 NOSTR_SEC=<64hex> sbcl --load gateway-nostr.lisp
+;;;;   GLASS_PORT=5902 NOSTR_SEC=<64hex> $LISP --load gateway-nostr.lisp
 ;;;;   (NOSTR_SEC fixes the box's identity so its npub is stable; omit for a dev key.)
 
 #-modus (require :asdf)
@@ -1382,7 +1382,7 @@ a box that is not listening yet, or is still unwrapping old wraps ahead of it.")
                 (glass:endpoint-string :host *admission-host* :port *admission-port*)))
     (finish-output))
   (format t "@@ relays:     ~a~%" *relays*)
-  (format t "@@ login-link: sbcl --script login-link.lisp <npub|email> [ttl]  (DMs a code)~%")
+  (format t "@@ login-link: $LISP --script login-link.lisp <npub|email> [ttl]  (DMs a code)~%")
   ;; Said out loud, because "the box stopped answering `link'" is otherwise diagnosed here, in the
   ;; process that no longer has the answer.  The DM surface is the DESKTOP's; this process answers
   ;; offers and nothing else.

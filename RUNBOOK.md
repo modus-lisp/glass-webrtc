@@ -3,9 +3,9 @@
 `DEPLOY.md` covers publishing the web client. This covers everything else: what the pieces
 are, how a phone reaches a desktop, and what someone starting from an empty machine has to do.
 
-**`README.md` in this directory is stale** — it documents the retired `gateway.lisp` (HTTP — cl-transport/http-server, formerly hunchentoot —
-`POST /signal`, port 8765). That path still works and is the shortest way to see the system run
-locally (see "The short path"), but it is not what serves the live desktop.
+`README.md` starts with the HTTP gateway, `gateway.lisp` (cl-transport/http-server, formerly
+hunchentoot, `POST /signal`, port 8765). That path still works and is the shortest way to see the
+system run locally (see "The short path"), but it is not what serves the live desktop.
 
 ---
 
@@ -539,12 +539,12 @@ be reconstructed. `demo/turn-rig/turn-server.py` is a small RFC 5766 server usab
 
 **Sequence.**
 
-1. Desktop: `NOSTR_SEC=<box> NOSTR_ALLOW=<your npub> cd warren && sbcl --control-stack-size 256 --dynamic-space-size 4096 --load desktop-5903.lisp` — the launcher must load `:glass/nostr` and call `(glass:start-session-nostr)`, or the box has no identity and admits nobody, and should load `:glass/site` so the box publishes its own client (`LOGIN_URL_BASE` is then only a fallback for a box that has never published)
+1. Desktop: `NOSTR_SEC=<box> NOSTR_ALLOW=<your npub> cd warren && $LISP --control-stack-size 256 --dynamic-space-size 4096 --load desktop-5903.lisp` — the launcher must load `:glass/nostr` and call `(glass:start-session-nostr)`, or the box has no identity and admits nobody, and should load `:glass/site` so the box publishes its own client (`LOGIN_URL_BASE` is then only a fallback for a box that has never published)
 2. Client: build and publish per `DEPLOY.md` (`tools/mkbundle.lisp`, then `publish.lisp` **with the file as
-   argv**, then `check-deploy.lisp`) — publish.lisp hands the request to the running desktop, which
+   argv**, then `bin/check-deploy`) — publish.lisp hands the request to the running desktop, which
    points its own link base at what it just published
 3. Gateway: `./gw-keepalive.sh` under nohup or tmux
-4. First login: `NOSTR_SEC=<box> sbcl --script login-link.lisp <your-npub>`, or DM the box `link`
+4. First login: `NOSTR_SEC=<box> $LISP --script login-link.lisp <your-npub>`, or DM the box `link`
    once allowlisted
 
 **Nothing here survives a reboot.** There is no systemd unit and no crontab entry for either process;

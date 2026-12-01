@@ -1,6 +1,6 @@
 ;;;; gateway-bridge-test.lisp — the gateway's session bridging a data channel to a desktop.
 ;;;;
-;;;;   sbcl --dynamic-space-size 2048 --non-interactive --load gateway-bridge-test.lisp
+;;;;   $LISP --dynamic-space-size 2048 --non-interactive --load gateway-bridge-test.lisp
 ;;;;
 ;;;; gateway-http-test.lisp has no desktop, so the session's half that talks to glass never runs
 ;;;; there.  Here a stand-in desktop (an echo server on 127.0.0.1 and an ephemeral port, on a
