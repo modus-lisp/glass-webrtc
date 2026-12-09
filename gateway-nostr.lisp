@@ -862,7 +862,8 @@ to 5 ms if they had nothing.  The number of relay messages handled."
     (loop
       (let ((got (cl-nostr.relay:pump 0)))
         (incf n got)
-        (%turn-net-loop lp (if (plusp got) 0 0.005))
+        ;; a pass of no time (a desk's frame calling the gateway's step) does not wait either
+        (%turn-net-loop lp (if (or (plusp got) (not (plusp seconds))) 0 0.005))
         (when (>= (get-internal-real-time) end) (return n))))))
 
 (defun ensure-net-loop ()
@@ -1362,7 +1363,11 @@ a box that is not listening yet, or is still unwrapping old wraps ahead of it.")
       (handler-case (funcall *on-ready*)
         (error (e) (format t "~&@@ ready hook failed: ~a~%" e) (finish-output))))))
 
-(defun start-nostr-gateway ()
+(defun start-nostr-gateway (&key step)
+ "Answer this box's gift-wrapped offers.  Runs until the process ends -- or, with STEP, sets up and
+returns a function of no arguments that does one pass of that loop without waiting (the relays
+pumped, the network loop turned once, answers published): for a host with no thread to give it,
+which calls it from its own loop -- the ThinkPad's desk, once a frame."
  (setf *ready-fired* nil)
  (unless *box-secret* (setf *box-secret* (%read-box-secret)))
  ;; NO VIDEO PROMISED WITHOUT A VIDEO SENDER: without the media stack the answer's video m-line
@@ -1562,9 +1567,13 @@ a box that is not listening yet, or is still unwrapping old wraps ahead of it.")
     ;; ready answer for up to 5 s (13 s under load) on a board.
     ;; WAIT-STEP is the relay pump on modus (the loop's turns too, without a loop thread) and a
     ;; sleep where relays have reader threads.
-    (loop (cl-nostr.util:wait-step 0.25)
-          (%outbox-drain)
-          (when (> (get-universal-time) deadline) (%gateway-ready))))))
+    (flet ((pass (wait)
+             (cl-nostr.util:wait-step wait)
+             (%outbox-drain)
+             (when (> (get-universal-time) deadline) (%gateway-ready))))
+      (if step
+          (lambda () (pass 0))
+          (loop (pass 0.25)))))))
 
 ;; The desktop gateway: loading this file is starting it (kiln, gw-keepalive.sh) -- unless the
 ;; launcher configures first and starts it itself (:GLASS-WEBRTC-NO-AUTOSTART; hosted-card's
