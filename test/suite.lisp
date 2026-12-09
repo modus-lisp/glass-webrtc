@@ -23,7 +23,7 @@
 (defparameter *scripts*
   ;; slowest first, so the pool finishes together
   '("gateway-bridge-test" "gateway-http-test" "warp-channel-test" "auto-mode-test"
-    "pointer-channel-test")
+    "in-process-glass-test" "pointer-channel-test")
   "Scripts, relative to the repo, without .lisp.  Each exits 0 only if all its checks passed.")
 
 (defparameter *known-failing*

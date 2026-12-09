@@ -357,6 +357,29 @@ desktop port shared by every session.  Set by a host whose desktop runs in this 
 seats (hosted-card/card-gateway.lisp, glass.wm:WM-SEAT-PORT): each device then gets its own pointer,
 focus, window arrangement, menus, clipboard and screen size over the same running apps.")
 
+;;; GLASS IN THIS PROCESS.  Where the desktop runs in the gateway's own process with no socket
+;;; between them (a bare-metal desk: the ThinkPad's, vessel src/zero-rfbs.lisp RFBS-ATTACH), the
+;;; session reaches it through two functions instead of a connection.  *GLASS-IN-PROCESS* is a
+;;; function of SEND (one byte vector, for the viewer) and READY-P (may SEND take more now?) that
+;;; attaches a viewer and returns (values INPUT CLOSE): INPUT takes what the viewer sent, CLOSE
+;;; ends it.  The desktop sends on its own clock -- it asks READY-P first, which is the
+;;; backpressure the socket's unwatched read gives a connected desktop.
+(defvar *glass-in-process* nil
+  "NIL, or a function (SEND READY-P) -> (values INPUT CLOSE): the desktop in this process.")
+
+(defstruct (local-glass (:constructor make-local-glass (input close)))
+  input close)
+
+(defun %glass-send (glass bytes)
+  "What the viewer sent, to the desktop: down GLASS's socket, or to its INPUT in this process."
+  (if (local-glass-p glass)
+      (funcall (local-glass-input glass) bytes)
+      (sb-bsd-sockets:socket-send glass bytes (length bytes))))
+
+(defun %glass-socket (glass)
+  "GLASS when it is a socket to watch, else NIL."
+  (and glass (not (local-glass-p glass)) glass))
+
 (defun glass-connect (&optional key)
   ;; GLASS:OPEN-CONNECTION takes the endpoint in either form and sets TCP_NODELAY where there is
   ;; a Nagle to disable (there is none on a socket file, and it ignores the ENOPROTOOPT).  No
@@ -1008,16 +1031,25 @@ TURN allocation is released (not leaked for ~600s)."
        (when (%media-p) (setf media-stop (%start-media conn agent pub))))
      :on-ready
      (lambda (assoc sid)
-       (setf glass (glass-connect pub) *last-assoc* assoc)          ; this device's seat
+       (setf glass (if *glass-in-process*
+                       (multiple-value-bind (in close)
+                           (funcall *glass-in-process*
+                                    (lambda (bytes) (sctp-send-binary assoc sid bytes))
+                                    (lambda () (not (sctp-backlogged-p assoc))))
+                         (make-local-glass in close))
+                       (glass-connect pub))
+             *last-assoc* assoc)                                    ; this device's seat
        (incf *sessions-ok*)
        ;; The session is ESTABLISHED here, and this is the clock the survival number is measured
        ;; from: not the offer (which includes however long ICE spent choosing) but the moment the
        ;; link actually started working.
        (setf established-at (get-internal-real-time))
        (format *error-output* "~&[gw-nostr] channel open -> glass ~a~%"
-               (glass:endpoint-string :host *glass-host* :port *glass-port*))
+               (if (local-glass-p glass)
+                   "in this process"
+                   (glass:endpoint-string :host *glass-host* :port *glass-port*)))
        (let ((link (%current-link agent)))
-         (setf pump (%glass-pump assoc sid glass link))
+         (when (%glass-socket glass) (setf pump (%glass-pump assoc sid glass link)))
          ;; SCTP health every 2 s (per-2s rate + cwnd/flight/outq, to spot a relay-path stall) --
          ;; and the tick that re-watches glass once a backlog has drained.
          (let ((prev (sctp-stats assoc)) (tp (get-internal-real-time)) (pprev (pointer-stats ptr))
@@ -1026,7 +1058,7 @@ TURN allocation is released (not leaked for ~600s)."
                  (cl-transport.loop:every-seconds
                   lp 2.0
                   (lambda ()
-                    (unless (or (sctp-backlogged-p assoc)
+                    (unless (or (null pump) (sctp-backlogged-p assoc)
                                 (cl-transport.loop:watching-p lp glass))
                       (cl-transport.loop:watch lp glass pump :what "glass->ch"))
                     (let* ((now (sctp-stats assoc)) (tn (get-internal-real-time))
@@ -1081,7 +1113,7 @@ TURN allocation is released (not leaked for ~600s)."
             (when (and event glass)
               (%set-opt-val "WEBRTC-MEDIA" "*VIDEO-INPUT-AT*" (get-internal-real-time))
               (when (%media-p) (%opt-call "WEBRTC-MEDIA" "NOTE-RFB-INPUT" event))
-              (sb-bsd-sockets:socket-send glass event (length event)))))
+              (%glass-send glass event))))
          ((and glass (plusp (length payload)))
           (let ((bytes (as-u8vec payload)))
             ;; in video-primary mode drop FramebufferUpdateRequest (type 3, 10 bytes) so glass
@@ -1093,10 +1125,10 @@ TURN allocation is released (not leaked for ~600s)."
               ;; that the picture is about to change
               (%set-opt-val "WEBRTC-MEDIA" "*VIDEO-INPUT-AT*" (get-internal-real-time))
               (when (%media-p) (%opt-call "WEBRTC-MEDIA" "NOTE-RFB-INPUT" bytes))
-              (sb-bsd-sockets:socket-send glass bytes (length bytes))
+              (%glass-send glass bytes)
               ;; a click glass now has may release the move that was sent after it
               (let ((held (pointer-note-rfb ptr bytes)))
-                (when held (sb-bsd-sockets:socket-send glass held (length held)))))))))
+                (when held (%glass-send glass held))))))))
      :on-close
      (lambda (link reason)
        (let ((err (unless (eq reason :done) (princ-to-string reason))))
@@ -1135,9 +1167,10 @@ TURN allocation is released (not leaked for ~600s)."
          (when payload-ch (setf payload-ch (payload-close payload-ch)))
          (when media-stop (ignore-errors (funcall media-stop)))
          (cl-transport.loop:cancel lp stats)
-         (when glass
-           (cl-transport.loop:unwatch lp glass)
-           (ignore-errors (sb-bsd-sockets:socket-close glass)))
+         (cond ((local-glass-p glass) (ignore-errors (funcall (local-glass-close glass))))
+               (glass
+                (cl-transport.loop:unwatch lp glass)
+                (ignore-errors (sb-bsd-sockets:socket-close glass))))
          (ignore-errors (ice-close agent))))))))  ; release the TURN allocation + ICE socket
 
 ;;; ---- replay defence ----------------------------------------------------------

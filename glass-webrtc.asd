@@ -88,7 +88,7 @@ nsite deployment actually serves, hop by hop)."
 ;;; It depends on what those scripts load, so this image compiles it once for them.
 (asdf:defsystem "glass-webrtc/test"
   :description "glass-webrtc's offline tests."
-  :depends-on ("glass-webrtc" "glass-webrtc/tools")
+  :depends-on ("glass-webrtc" "glass-webrtc/tools" "glass-webrtc/nostr-lean")   ; nostr-lean: in-process-glass-test
   :components ((:module "test" :serial t :components ((:file "cli-test")
                                                       (:file "suite"))))
   ;; RUN signals an error on a failure: test-op ignores what PERFORM returns.
