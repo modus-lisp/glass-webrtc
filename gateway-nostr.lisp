@@ -1363,6 +1363,24 @@ a box that is not listening yet, or is still unwrapping old wraps ahead of it.")
       (handler-case (funcall *on-ready*)
         (error (e) (format t "~&@@ ready hook failed: ~a~%" e) (finish-output))))))
 
+(defvar *gateway-pool* nil "The relays of the gateway START-NOSTR-GATEWAY started, for STOP-NOSTR-GATEWAY.")
+
+(defun stop-nostr-gateway ()
+ "Off: every live session closed, and the relays the offers came by.  For a host that turns the
+gateway itself (START-NOSTR-GATEWAY :STEP) and from now on does not call the step.  The network
+loop gets a few last turns for what the closes left to it.  A peer is not told (WEBRTC-CLOSE-ON-LOOP
+sends no ABORT): it hears nothing more, and gives up when its own patience ends."
+ (dolist (pub (bt:with-lock-held (*live-lock*)
+                (loop for k being the hash-keys of *live* collect k)))
+   (ignore-errors (retire-session pub :why "remote access turned off")))
+ (when *net-loop*
+   (unless *net-loop-thread*
+     (dotimes (i 20) (ignore-errors (%turn-net-loop *net-loop* 0.01)))))
+ (when *gateway-pool*
+   (ignore-errors (cl-nostr.pool:close-pool *gateway-pool*))
+   (setf *gateway-pool* nil))
+ t)
+
 (defun start-nostr-gateway (&key step)
  "Answer this box's gift-wrapped offers.  Runs until the process ends -- or, with STEP, sets up and
 returns a function of no arguments that does one pass of that loop without waiting (the relays
@@ -1380,7 +1398,7 @@ which calls it from its own loop -- the ThinkPad's desk, once a frame."
  (let* ((kp      (cl-nostr.keys:keypair-from-secret *box-secret*))
        (box-pub (cl-nostr.keys:public-hex kp))
        (box-npub (ignore-errors (cl-nostr.bech32:npub-encode (cl-nostr.keys:public-key-of-secret *box-secret*))))
-       (pool    (cl-nostr.pool:make-pool *relays*)))
+       (pool    (setf *gateway-pool* (cl-nostr.pool:make-pool *relays*))))
   (format t "~&@@ nostr gateway  (glass ~a)~%"
           (glass:endpoint-string :host *glass-host* :port *glass-port*))
   (format t "@@ box npub:   ~a~%" (or box-npub "(npub encode failed; use hex)"))
