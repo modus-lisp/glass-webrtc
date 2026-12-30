@@ -27,6 +27,8 @@
                                                            (#:d #:glass-dial) (#:wd #:webrtc-data)))
 (in-package #:remote-app-e2e)
 
+(setf glass.wm:*wm-title-buttons* t)          ; the close box, which this presses, at a mouse's size too
+
 (defvar *fails* 0)
 (defvar *checks* 0)
 (defun check (name ok &optional detail)
